@@ -151,7 +151,10 @@ fun songs(c: Context): List<Song> {
     return out
 }
 
-val activityCategories = listOf("Gym", "Yoga", "Running", "Swimming", "Cycling", "Sports")
+val activityCategories = listOf(
+    "Gym", "Yoga", "Regular Exercise", "Sports", "Zumba",
+    "Running", "Swimming", "Cycling"
+)
 
 val diet = mapOf(
     "Chest & Arms" to "Include protein-rich foods such as paneer, eggs, dal, soya, curd, chicken or fish. Hydrate throughout the day.",
@@ -161,7 +164,9 @@ val diet = mapOf(
     "Yoga" to "Stay hydrated and choose balanced meals. Avoid a heavy meal immediately before practice.",
     "Swimming" to "Hydrate even when exercising in water; include carbohydrates and protein in recovery meals.",
     "Cycling" to "For longer rides, plan fluids and carbohydrates; include protein after the ride.",
-    "Sports" to "Prioritise hydration, balanced carbohydrates and protein for recovery."
+    "Sports" to "Prioritise hydration, balanced carbohydrates and protein for recovery.",
+    "Zumba" to "Drink water before and after class. Include balanced carbohydrates and protein to support energy and recovery.",
+    "Regular Exercise" to "Build meals around vegetables, fruit, whole grains and a protein source. Stay hydrated."
 )
 
 // Pixel stick-figure pose keyframes on a 32x32 grid.
@@ -183,18 +188,24 @@ val exs = listOf(
     Ex("Lunges", "Legs", 5, "Step forward, lower under control, then push back. 3 sets of 8 each side.", "Use a comfortable range of motion.", "Gym"),
     Ex("Plank", "Core", 6, "Support yourself on forearms and toes. Hold 20-40 seconds for 3 rounds.", "Keep hips level.", "Gym"),
     Ex("Mountain Climbers", "Core", 6, "From a stable high plank, alternate bringing knees forward for 3 rounds of 20 seconds.", "Avoid bouncing your hips.", "Gym"),
-    Ex("Jumping Jacks", "Cardio", 0, "Step or jump feet apart while raising arms, then return. 3 rounds of 30 seconds.", "Land softly; use step-outs for low impact.", "Gym"),
-    Ex("High Knees", "Cardio", 0, "March or run in place, lifting knees comfortably. 3 rounds of 20 seconds.", "Stay tall and move at a controlled pace.", "Gym"),
-    Ex("Mountain Pose", "Yoga", 0, "Stand tall with feet grounded, shoulders relaxed and even breathing for 5-8 breaths.", "Distribute weight evenly across both feet.", "Yoga"),
-    Ex("Tree Pose", "Yoga", 1, "Balance on one foot and place the other foot on your ankle or inner calf. Hold 20 seconds each side.", "Use a wall for balance; avoid pressing on the knee.", "Yoga"),
-    Ex("Cat-Cow", "Yoga", 5, "On hands and knees, gently alternate arching and rounding your back with each breath for 8 cycles.", "Move slowly without forcing your spine.", "Yoga"),
-    Ex("Child's Pose", "Yoga", 6, "From kneeling, fold hips toward heels and reach arms forward. Breathe for 30 seconds.", "Place support under knees if needed.", "Yoga"),
-    Ex("Easy Run", "Cardio", 0, "Begin with a brisk walk, then run at a conversational pace for 10-20 minutes.", "Increase duration gradually.", "Running"),
-    Ex("Walking Intervals", "Cardio", 5, "Alternate 2 minutes brisk walking with 1 minute easy walking for 15 minutes.", "Choose a safe, even route.", "Running"),
-    Ex("Freestyle Technique", "Cardio", 0, "Practise relaxed body alignment and steady exhalation in the water with supervision.", "Swim only in a safe, supervised area.", "Swimming"),
-    Ex("Kickboard Kicks", "Legs", 5, "With a kickboard and supervision, practise short, relaxed flutter-kick intervals.", "Avoid over-kicking from the knees.", "Swimming"),
-    Ex("Easy Ride", "Cardio", 0, "Ride at a comfortable pace for 15-30 minutes on a safe route.", "Wear a helmet and check your brakes.", "Cycling"),
-    Ex("Cycling Intervals", "Legs", 5, "Alternate 1 minute brisk pedalling with 2 minutes easy pedalling for 5 rounds.", "Keep effort controlled and recover between intervals.", "Cycling"),
-    Ex("Agility Steps", "Cardio", 5, "Move through short forward, lateral and back steps for 3 rounds of 20 seconds.", "Keep movements controlled and use a clear surface.", "Sports"),
-    Ex("Jump Rope", "Cardio", 0, "Start with short, low jumps for 3 rounds of 20 seconds, resting between rounds.", "Use supportive shoes and a suitable surface.", "Sports")
+    Ex("Mountain Pose", "Standing", 0, "Stand tall with feet grounded, shoulders relaxed and even breathing for 5-8 breaths.", "Distribute weight evenly across both feet.", "Yoga"),
+    Ex("Tree Pose", "Balance", 1, "Balance on one foot and place the other foot on your ankle or inner calf. Hold 20 seconds each side.", "Use a wall for balance; avoid pressing on the knee.", "Yoga"),
+    Ex("Cat-Cow", "Mobility", 5, "On hands and knees, gently alternate arching and rounding your back with each breath for 8 cycles.", "Move slowly without forcing your spine.", "Yoga"),
+    Ex("Child's Pose", "Recovery", 6, "From kneeling, fold hips toward heels and reach arms forward. Breathe for 30 seconds.", "Place support under knees if needed.", "Yoga"),
+    Ex("Brisk Walking", "Low Impact", 0, "Walk at a pace that raises your breathing while still allowing conversation for 15-30 minutes.", "Wear comfortable shoes and choose a safe route.", "Regular Exercise"),
+    Ex("Jumping Jacks", "Full Body", 0, "Step or jump feet apart while raising arms, then return. 3 rounds of 30 seconds.", "Land softly; use step-outs for low impact.", "Regular Exercise"),
+    Ex("Wall Sit", "Strength", 1, "Slide down a wall until knees are comfortable, hold 15-30 seconds, then stand.", "Keep knees aligned with your feet.", "Regular Exercise"),
+    Ex("High Knees", "Warm-up", 0, "March or run in place, lifting knees comfortably for 3 rounds of 20 seconds.", "Stay tall and move at a controlled pace.", "Regular Exercise"),
+    Ex("Agility Steps", "Footwork", 5, "Move through short forward, lateral and back steps for 3 rounds of 20 seconds.", "Keep movements controlled and use a clear surface.", "Sports"),
+    Ex("Jump Rope", "Conditioning", 0, "Start with short, low jumps for 3 rounds of 20 seconds, resting between rounds.", "Use supportive shoes and a suitable surface.", "Sports"),
+    Ex("Shuttle Run", "Speed", 5, "Run between two safe markers at a controlled pace for 4 short rounds.", "Warm up first and leave enough stopping space.", "Sports"),
+    Ex("Zumba Basic Step", "Dance Cardio", 0, "Step side to side with relaxed arms, following a steady beat for 2-3 minutes.", "Choose low-impact steps whenever needed.", "Zumba"),
+    Ex("Salsa Step", "Dance Cardio", 1, "Step forward and back in rhythm, alternating sides for 2 minutes.", "Keep steps small and knees soft.", "Zumba"),
+    Ex("Merengue March", "Dance Cardio", 5, "March in place to the beat, adding gentle hip and arm movements for 2 minutes.", "Stay relaxed through your shoulders.", "Zumba"),
+    Ex("Easy Run", "Endurance", 0, "Begin with a brisk walk, then run at a conversational pace for 10-20 minutes.", "Increase duration gradually.", "Running"),
+    Ex("Walking Intervals", "Intervals", 5, "Alternate 2 minutes brisk walking with 1 minute easy walking for 15 minutes.", "Choose a safe, even route.", "Running"),
+    Ex("Freestyle Technique", "Technique", 0, "Practise relaxed body alignment and steady exhalation in the water with supervision.", "Swim only in a safe, supervised area.", "Swimming"),
+    Ex("Kickboard Kicks", "Technique", 5, "With a kickboard and supervision, practise short, relaxed flutter-kick intervals.", "Avoid over-kicking from the knees.", "Swimming"),
+    Ex("Easy Ride", "Endurance", 0, "Ride at a comfortable pace for 15-30 minutes on a safe route.", "Wear a helmet and check your brakes.", "Cycling"),
+    Ex("Cycling Intervals", "Intervals", 5, "Alternate 1 minute brisk pedalling with 2 minutes easy pedalling for 5 rounds.", "Keep effort controlled and recover between intervals.", "Cycling")
 )
