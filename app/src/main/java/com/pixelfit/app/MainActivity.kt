@@ -386,6 +386,7 @@ fun MusicScreen(allSongs: List<Song>, requestPermission: () -> Unit) {
     val c = LocalContext.current
     var query by remember { mutableStateOf("") }
     var mood by remember { mutableStateOf("All") }
+    var spotifyLink by remember { mutableStateOf(prefs(c).getString("sp", "") ?: "") }
     val filtered = allSongs.filter { it.title.contains(query, true) }
     val mix = when (mood) {
         "Workout" -> filtered.filter { it.title.contains("workout", true) || it.title.contains("gym", true) || it.title.contains("run", true) }
@@ -440,7 +441,10 @@ fun MusicScreen(allSongs: List<Song>, requestPermission: () -> Unit) {
         }
         item {
             Section("SPOTIFY")
-            Text("Spotify playlist opening is available from the workout soundtrack setting. Full in-app Spotify streaming still needs Spotify developer authentication.", color = Muted, fontSize = 12.sp)
+            Text("Add a Spotify playlist link to open it from PixelFit. Full in-app Spotify streaming still needs Spotify developer authentication.", color = Muted, fontSize = 12.sp)
+            OutlinedTextField(spotifyLink, { spotifyLink = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Spotify playlist URL") }, singleLine = true)
+            Button(onClick = { prefs(c).edit().putString("sp", spotifyLink.trim()).apply() }, colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = Ink)) { Text("SAVE SPOTIFY LINK") }
+            if (spotifyLink.isNotBlank()) OutlinedButton(onClick = { try { c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(spotifyLink))) } catch (_: Exception) { } }) { Text("OPEN SPOTIFY ↗", color = Mint) }
         }
     }
 }
