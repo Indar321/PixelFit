@@ -55,6 +55,12 @@ object Player {
     private var queue: List<Song> = emptyList()
     private var index = 0
     var now by mutableStateOf("")
+    var current by mutableStateOf<Song?>(null)
+    var playing by mutableStateOf(false)
+    fun pause() { mp?.pause(); playing = false }
+    fun resume() { mp?.start(); playing = true }
+    fun next(c: Context) { if (queue.isNotEmpty()) { index = (index + 1) % queue.size; playNext(c.applicationContext) } }
+    fun previous(c: Context) { if (queue.isNotEmpty()) { index = (index - 1 + queue.size) % queue.size; playNext(c.applicationContext) } }
     fun start(c: Context, list: List<Song>, shuffle: Boolean) {
         if (list.isEmpty()) return
         queue = if (shuffle) list.shuffled() else list
@@ -74,9 +80,11 @@ object Player {
                 start()
             }
             now = song.title
+            current = song
+            playing = true
         } catch (_: Exception) { now = "Can't play: " + song.title }
     }
-    fun stop() { mp?.release(); mp = null; now = "" }
+    fun stop() { mp?.release(); mp = null; now = ""; current = null; playing = false }
 }
 
 fun startMusic(c: Context, mode: String, all: List<Song>, playlists: List<PL>) {
