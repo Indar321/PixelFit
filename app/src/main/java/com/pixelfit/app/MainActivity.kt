@@ -116,8 +116,8 @@ fun App() {
     BackHandler(selected != null) { selected = null }
     Scaffold(containerColor = Ink, bottomBar = {
         NavigationBar(containerColor = Color(0xFF171B18)) {
-            val labels = listOf("Home", "Explore", "Trends", "History", "Profile")
-            val symbols = listOf("⌂", "▦", "↗", "▤", "●")
+            val labels = listOf("Home", "Explore", "Music", "Trends", "History", "Profile")
+            val symbols = listOf("⌂", "▦", "♫", "↗", "▤", "●")
             labels.forEachIndexed { i, label ->
                 NavigationBarItem(selected = tab == i, onClick = { tab = i; selected = null },
                     icon = { Text(symbols[i], fontSize = 19.sp) }, label = { Text(label, fontSize = 10.sp) },
@@ -132,8 +132,9 @@ fun App() {
             else when (tab) {
                 0 -> Dashboard(history, { tab = 1 }, { tab = 2 }, { tab = 3 }, { selected = it })
                 1 -> ExerciseLibrary { selected = it }
-                2 -> Trends(history)
-                3 -> HistoryScreen(history, { id -> deleteHist(c, id); history = loadHist(c) },
+                2 -> MusicScreen(localSongs, { request.launch(permission); localSongs = songs(c) })
+                3 -> Trends(history)
+                4 -> HistoryScreen(history, { id -> deleteHist(c, id); history = loadHist(c) },
                     { item -> updateHist(c, item); history = loadHist(c) })
                 else -> ProfileScreen()
             }
@@ -371,6 +372,71 @@ fun WorkoutDetail(e: Ex, playlists: List<PL>, all: List<Song>, saved: () -> Unit
 }
 
 @Composable
+
+@Composable
+fun MusicScreen(allSongs: List<Song>, requestPermission: () -> Unit) {
+    val c = LocalContext.current
+    var query by remember { mutableStateOf("") }
+    var mood by remember { mutableStateOf("All") }
+    val filtered = allSongs.filter { it.title.contains(query, true) }
+    val mix = when (mood) {
+        "Workout" -> filtered.filter { it.title.contains("workout", true) || it.title.contains("gym", true) || it.title.contains("run", true) }
+        "Focus" -> filtered.filter { it.title.contains("focus", true) || it.title.contains("lofi", true) || it.title.contains("ambient", true) }
+        "Chill" -> filtered.filter { it.title.contains("chill", true) || it.title.contains("relax", true) || it.title.contains("acoustic", true) }
+        else -> filtered
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Header("PIXELFIT SOUND", "Music for your movement.", "Your music library and workout soundtrack.")
+            Card(colors = CardDefaults.cardColors(containerColor = Cream), shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(15.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("NOW PLAYING", color = Color(0xFF687267), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(Player.now.ifBlank { "Choose a track" }, color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { Player.previous(c) }) { Text("|◀", color = Ink) }
+                        Button(onClick = { if (Player.playing) Player.pause() else Player.resume() }, colors = ButtonDefaults.buttonColors(containerColor = Orange)) {
+                            Text(if (Player.playing) "Ⅱ PAUSE" else "▶ PLAY")
+                        }
+                        TextButton(onClick = { Player.next(c) }) { Text("▶|", color = Ink) }
+                    }
+                    TextButton(onClick = { Player.stop() }) { Text("STOP", color = Ink) }
+                }
+            }
+        }
+        item {
+            Section("FIND YOUR SOUND")
+            OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Search songs on this phone") }, singleLine = true)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("All", "Workout", "Focus", "Chill").forEach { m ->
+                    FilterChip(selected = mood == m, onClick = { mood = m }, label = { Text(m) })
+                }
+            }
+            Button(onClick = { if (mix.isNotEmpty()) Player.start(c, mix, true) else requestPermission() },
+                modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = Ink)) {
+                Text("SHUFFLE " + mood.uppercase() + " MIX")
+            }
+        }
+        item { Section("YOUR MUSIC LIBRARY", allSongs.size.toString() + " TRACKS") }
+        if (allSongs.isEmpty()) item {
+            Text("No music found. Grant audio permission to browse songs stored on your phone.", color = Muted)
+            OutlinedButton(onClick = requestPermission) { Text("GRANT MUSIC ACCESS") }
+        }
+        items(mix, key = { it.id }) { song ->
+            Row(Modifier.fillMaxWidth().clickable { Player.start(c, listOf(song) + mix.filter { it.id != song.id }, false) }.padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("♫", color = Mint, fontSize = 22.sp, modifier = Modifier.padding(10.dp))
+                Text(song.title, color = Cream, modifier = Modifier.weight(1f), maxLines = 1)
+                Text("▶", color = Mint)
+            }
+            HorizontalDivider(color = Panel)
+        }
+        item {
+            Section("SPOTIFY")
+            Text("Spotify playlist opening is available from the workout soundtrack setting. Full in-app Spotify streaming still needs Spotify developer authentication.", color = Muted, fontSize = 12.sp)
+        }
+    }
+}
+
 fun Trends(history: List<H>) {
     val mins = history.sumOf { ((it.e - it.s).coerceAtLeast(0L) / 60000L) }
     val daily = (6 downTo 0).map { offset ->
