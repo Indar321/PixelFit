@@ -416,7 +416,7 @@ fun Trends(history: List<H>) {
                     Text(pair.first, color = Cream, modifier = Modifier.weight(1f), fontSize = 13.sp)
                     Text(pair.second.toString() + " sessions", color = Mint, fontSize = 12.sp)
                 }
-                LinearProgressIndicator(progress = { pair.second.toFloat() / history.size.coerceAtLeast(1) },
+                LinearProgressIndicator(progress = pair.second.toFloat() / history.size.coerceAtLeast(1),
                     modifier = Modifier.fillMaxWidth().height(6.dp), color = Orange, trackColor = Panel)
             }
         }
