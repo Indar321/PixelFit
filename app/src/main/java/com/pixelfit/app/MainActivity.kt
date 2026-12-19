@@ -380,8 +380,6 @@ fun WorkoutDetail(e: Ex, playlists: List<PL>, all: List<Song>, saved: () -> Unit
 }
 
 @Composable
-
-@Composable
 fun MusicScreen(allSongs: List<Song>, requestPermission: () -> Unit) {
     val c = LocalContext.current
     var query by remember { mutableStateOf("") }
@@ -449,6 +447,7 @@ fun MusicScreen(allSongs: List<Song>, requestPermission: () -> Unit) {
     }
 }
 
+@Composable
 fun Trends(history: List<H>) {
     val mins = history.sumOf { ((it.e - it.s).coerceAtLeast(0L) / 60000L) }
     val daily = (6 downTo 0).map { offset ->
