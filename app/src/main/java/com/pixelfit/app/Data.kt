@@ -72,6 +72,27 @@ fun savePL(c: Context, l: List<PL>) {
 }
 
 fun loadHist(c: Context): List<H> {
+    // One-time import of sessions created by the original SharedPreferences version.
+    val preferences = prefs(c)
+    if (!preferences.getBoolean("history_sqlite_migrated", false)) {
+        val legacy = preferences.getString("h", "") ?: ""
+        val writable = db(c).writableDatabase
+        legacy.lineSequence().filter { it.count { ch -> ch == '|' } == 2 }.forEach { row ->
+            val parts = row.split("|")
+            val start = parts.getOrNull(1)?.toLongOrNull()
+            val end = parts.getOrNull(2)?.toLongOrNull()
+            if (start != null && end != null && end >= start) {
+                val values = ContentValues().apply {
+                    put("name", parts[0])
+                    put("started_at", start)
+                    put("ended_at", end)
+                    put("category", "Gym")
+                }
+                writable.insert("workouts", null, values)
+            }
+        }
+        preferences.edit().putBoolean("history_sqlite_migrated", true).apply()
+    }
     val database = db(c).readableDatabase
     val result = mutableListOf<H>()
     database.query("workouts", arrayOf("id", "name", "started_at", "ended_at", "category", "note"),
