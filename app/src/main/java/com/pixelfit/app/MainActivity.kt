@@ -39,49 +39,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-// ---------- storage ----------
-fun prefs(c: Context) = c.getSharedPreferences("pf", Context.MODE_PRIVATE)
-
-data class PL(val name: String, val ids: List<Long>)
-data class H(val n: String, val s: Long, val e: Long)
-data class Song(val id: Long, val title: String) {
-    val uri: Uri get() = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
-}
-
-fun loadPL(c: Context): List<PL> =
-    (prefs(c).getString("pl", "") ?: "").split(";;").filter { it.contains(":") }.map {
-        val parts = it.split(":", limit = 2)
-        PL(parts[0], parts[1].split(",").mapNotNull { s -> s.toLongOrNull() })
-    }
-
-fun savePL(c: Context, l: List<PL>) {
-    prefs(c).edit().putString("pl", l.joinToString(";;") { it.name + ":" + it.ids.joinToString(",") }).apply()
-}
-
-fun loadHist(c: Context): List<H> =
-    (prefs(c).getString("h", "") ?: "").lines().filter { it.count { ch -> ch == '|' } == 2 }.map {
-        val p = it.split("|")
-        H(p[0], p[1].toLong(), p[2].toLong())
-    }.reversed()
-
-fun saveHist(c: Context, n: String, s: Long, e: Long) {
-    val old = prefs(c).getString("h", "") ?: ""
-    prefs(c).edit().putString("h", old + n + "|" + s + "|" + e + "\n").apply()
-}
-
-fun songs(c: Context): List<Song> {
-    val out = mutableListOf<Song>()
-    try {
-        c.contentResolver.query(
-            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-            arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE),
-            MediaStore.Audio.Media.IS_MUSIC + "!=0", null, MediaStore.Audio.Media.TITLE
-        )?.use { while (it.moveToNext()) out.add(Song(it.getLong(0), it.getString(1) ?: "Song")) }
-    } catch (e: Exception) {
-    }
-    return out
-}
-
 // ---------- music player ----------
 object Player {
     private var mp: MediaPlayer? = null
@@ -145,9 +102,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
-                    primary = Color(0xFFFFD166),
-                    background = Color(0xFF14142B),
-                    surface = Color(0xFF1F1F3D)
+                    primary = Color(0xFFB8F36B),
+                    secondary = Color(0xFF8BD3FF),
+                    background = Color(0xFF0B1010),
+                    surface = Color(0xFF151D1B)
                 )
             ) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { App() }
@@ -189,7 +147,7 @@ fun App() {
                 when (tab) {
                     0 -> ExList { open = it }
                     1 -> MusicTab(all, pls) { pls = it; savePL(c, it) }
-                    else -> HistTab(hist)
+                    else -> HistTab(hist) { id -> deleteHist(c, id); hist = loadHist(c) }
                 }
             }
         }
@@ -218,17 +176,32 @@ fun Pixel(pose: Int, modifier: Modifier = Modifier) {
 
 @Composable
 fun ExList(pick: (Ex) -> Unit) {
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { Text("PIXELFIT", fontSize = 28.sp, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.primary) }
-        items(exs) { e ->
+    var category by remember { mutableStateOf("All") }
+    val visible = if (category == "All") exs else exs.filter { it.category == category }
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Text("PIXELFIT", fontSize = 29.sp, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.primary)
+            Text("MOVE YOUR WAY", color = Color.LightGray, fontSize = 12.sp)
+            Spacer(Modifier.height(12.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(listOf("All") + activityCategories) { item ->
+                    FilterChip(selected = category == item, onClick = { category = item }, label = { Text(item) })
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(if (category == "All") "Explore activities" else category, fontSize = 21.sp)
+        }
+        items(visible) { e ->
             Card(Modifier.fillMaxWidth().clickable { pick(e) }) {
-                Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Pixel(e.pose, Modifier.size(64.dp))
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Pixel(e.pose, Modifier.size(72.dp))
                     Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text(e.name, fontSize = 18.sp)
-                        Text(e.group, color = Color.Gray)
+                    Column(Modifier.weight(1f)) {
+                        Text(e.name, fontSize = 17.sp)
+                        Text(e.group + " • " + e.category, color = Color.Gray, fontSize = 12.sp)
+                        Text(e.how, color = Color.LightGray, fontSize = 11.sp, maxLines = 2)
                     }
+                    Text("›", color = MaterialTheme.colorScheme.primary, fontSize = 25.sp)
                 }
             }
         }
@@ -296,7 +269,7 @@ fun Detail(e: Ex, pls: List<PL>, all: List<Song>, onSaved: () -> Unit, onBack: (
                     Text("Started at " + fmt.format(Date(start)))
                     Button(
                         onClick = {
-                            saveHist(c, e.name, start, System.currentTimeMillis())
+                            saveHist(c, e.name, start, System.currentTimeMillis(), e.category)
                             Player.stop()
                             start = 0L
                             onSaved()
@@ -368,19 +341,39 @@ fun MusicTab(all: List<Song>, pls: List<PL>, save: (List<PL>) -> Unit) {
 }
 
 @Composable
-fun HistTab(hist: List<H>) {
-    val fmt = SimpleDateFormat("dd MMM, hh:mm:ss a", Locale.getDefault())
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { Text("HISTORY", fontSize = 28.sp, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.primary) }
+fun HistTab(hist: List<H>, onDelete: (Long) -> Unit) {
+    val fmt = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault())
+    val totalSeconds = hist.sumOf { ((it.e - it.s).coerceAtLeast(0L) / 1000L) }
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Text("YOUR ACTIVITY", fontSize = 27.sp, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.primary)
+            Text("A record of every session", color = Color.LightGray, fontSize = 12.sp)
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Card(Modifier.weight(1f)) { Column(Modifier.padding(12.dp)) {
+                    Text(hist.size.toString(), fontSize = 24.sp, color = MaterialTheme.colorScheme.primary)
+                    Text("Sessions", fontSize = 12.sp)
+                } }
+                Card(Modifier.weight(1f)) { Column(Modifier.padding(12.dp)) {
+                    Text("%dh %02dm".format(totalSeconds / 3600, (totalSeconds % 3600) / 60), fontSize = 24.sp, color = MaterialTheme.colorScheme.primary)
+                    Text("Total time", fontSize = 12.sp)
+                } }
+            }
+        }
         if (hist.isEmpty()) item { Text("No workouts yet. Start one from the Exercises tab.", color = Color.Gray) }
-        items(hist) { h ->
-            val d = (h.e - h.s) / 1000
+        items(hist, key = { it.id }) { h ->
+            val d = ((h.e - h.s).coerceAtLeast(0L)) / 1000
             Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(10.dp)) {
-                    Text(h.n, fontSize = 18.sp)
-                    Text("Start: " + fmt.format(Date(h.s)))
-                    Text("End:   " + fmt.format(Date(h.e)))
-                    Text("Time:  %d min %02d sec".format(d / 60, d % 60), color = Color(0xFF06D6A0))
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(h.n, fontSize = 17.sp)
+                            Text(h.category, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
+                        }
+                        TextButton(onClick = { onDelete(h.id) }) { Text("Delete") }
+                    }
+                    Text(fmt.format(Date(h.s)), color = Color.LightGray, fontSize = 12.sp)
+                    Text("Duration  %d min %02d sec".format(d / 60, d % 60), color = Color(0xFFB8F36B))
                 }
             }
         }
